@@ -9,7 +9,9 @@ $scriptRoots = @(
 $scriptFiles = @(
     Get-ChildItem -LiteralPath $scriptRoots -Filter '*.ps1' -File |
         Sort-Object -Property FullName -Unique
+    Get-Item -LiteralPath (Join-Path $projectRoot 'install.ps1')
 )
+$scriptFiles = @($scriptFiles | Sort-Object -Property FullName -Unique)
 $failures = New-Object System.Collections.Generic.List[string]
 
 foreach ($scriptFile in $scriptFiles) {

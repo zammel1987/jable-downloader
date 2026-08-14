@@ -22,6 +22,7 @@
   const MAX_MEDIA_URL_LENGTH = 8192;
   const MAX_TITLE_LENGTH = 160;
   const MAX_DIRECTORY_LENGTH = 240;
+  const DEFAULT_DOWNLOAD_ROOT = '@default';
 
   function fail(code, message) {
     return { ok: false, error: { code, message } };
@@ -225,7 +226,10 @@
 
   function createNativeRequest(input) {
     const media = validateMediaPayload(input && input.media);
-    const directory = validateDownloadDirectory(input && input.downloadDirectory);
+    const requestedDirectory = input && input.downloadDirectory;
+    const directory = requestedDirectory === undefined || requestedDirectory === null
+      ? { ok: true, value: DEFAULT_DOWNLOAD_ROOT }
+      : validateDownloadDirectory(requestedDirectory);
     if (!media.ok || !directory.ok || !isRequestId(input && input.requestId)
         || !isTrustedPageUrl(input && input.pageUrl)) {
       throw new TypeError('无法创建安全的原生下载请求');

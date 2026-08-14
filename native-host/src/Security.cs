@@ -23,6 +23,8 @@ namespace JableDownload.NativeHost
 
     internal static class RequestValidator
     {
+        internal const string DefaultDownloadRootToken = "@default";
+
         private static readonly Regex RequestIdPattern = new Regex(
             "^(?:[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
@@ -45,7 +47,7 @@ namespace JableDownload.NativeHost
             Uri mediaUri = ValidateMediaUrl(request.MediaUrl);
             ValidatePageUrl(request.PageUrl);
             request.Title = FileNameSanitizer.NormalizeTitle(request.Title);
-            request.DownloadRoot = PathPolicy.NormalizeDownloadRoot(request.DownloadRoot);
+            request.DownloadRoot = PathPolicy.ResolveDownloadRoot(request.DownloadRoot, null);
             request.MediaUrl = mediaUri.AbsoluteUri;
         }
 
@@ -164,6 +166,48 @@ namespace JableDownload.NativeHost
         private static readonly Regex DrivePathPattern = new Regex(
             "^[A-Za-z]:\\\\",
             RegexOptions.CultureInvariant);
+
+        internal static string ResolveDownloadRoot(string value, string defaultRoot)
+        {
+            if (!string.Equals(value, RequestValidator.DefaultDownloadRootToken, StringComparison.Ordinal))
+            {
+                return NormalizeDownloadRoot(value);
+            }
+
+            string candidate = defaultRoot;
+            if (string.IsNullOrWhiteSpace(candidate))
+            {
+                string userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                if (string.IsNullOrWhiteSpace(userProfile))
+                {
+                    throw new ValidationException("INVALID_DIRECTORY", "The default download directory is unavailable.");
+                }
+                candidate = Path.Combine(userProfile, "Downloads", "Jable");
+            }
+
+            try
+            {
+                Directory.CreateDirectory(candidate);
+            }
+            catch (ArgumentException)
+            {
+                throw new ValidationException("INVALID_DIRECTORY", "The default download directory is invalid.");
+            }
+            catch (IOException)
+            {
+                throw new ValidationException("INVALID_DIRECTORY", "The default download directory could not be created.");
+            }
+            catch (NotSupportedException)
+            {
+                throw new ValidationException("INVALID_DIRECTORY", "The default download directory is invalid.");
+            }
+            catch (UnauthorizedAccessException)
+            {
+                throw new ValidationException("INVALID_DIRECTORY", "The default download directory is not writable.");
+            }
+
+            return NormalizeDownloadRoot(candidate);
+        }
 
         public static string NormalizeDownloadRoot(string value)
         {

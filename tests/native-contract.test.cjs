@@ -60,6 +60,17 @@ test('opts into native progress without adding command-capability fields', () =>
   ]);
 });
 
+test('uses the native host default download root when no custom directory is configured', () => {
+  const request = createNativeRequest({
+    requestId: '12345678-1234-1234-1234-123456789abc',
+    media: { url: 'https://cdn.example/video.m3u8', title: 'Demo' },
+    pageUrl: 'https://jable.tv/videos/demo/',
+    progress: true,
+  });
+
+  assert.equal(request.downloadRoot, '@default');
+});
+
 test('bridge response must match the request id and protocol', () => {
   const expected = '12345678-1234-1234-1234-123456789abc';
   assert.equal(parseBridgeResponse({

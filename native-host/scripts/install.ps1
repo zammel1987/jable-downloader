@@ -43,6 +43,7 @@ $hostRoot = Split-Path -Parent $PSScriptRoot
 $projectRoot = Split-Path -Parent $hostRoot
 $buildScript = Join-Path $PSScriptRoot 'build.ps1'
 $builtHost = Join-Path $hostRoot 'bin\JableDownload.NativeHost.exe'
+$extensionSource = Join-Path $projectRoot 'jable-chrome-extensions'
 $resolvedDownloader = (Resolve-Path -LiteralPath $DownloaderPath).Path
 $resolvedFfmpeg = (Resolve-Path -LiteralPath $FfmpegPath).Path
 $verifiedDownloaderHash = Assert-FileHash $resolvedDownloader $DownloaderSha256
@@ -55,6 +56,9 @@ if (-not $validDownloaderName -or -not $validFfmpegName) {
 
 if (-not (Test-Path -LiteralPath $builtHost -PathType Leaf)) {
     throw "Native Host has not been built. Run: $buildScript"
+}
+if (-not (Test-Path -LiteralPath (Join-Path $extensionSource 'manifest.json') -PathType Leaf)) {
+    throw 'The unpacked Chrome extension source is missing.'
 }
 
 $programsRoot = Join-Path $env:LOCALAPPDATA 'Programs'
@@ -79,9 +83,14 @@ if ($PSCmdlet.ShouldProcess($installRoot, 'Install per-user Native Messaging Hos
     $stagingRoot = "$installRoot.staging-$suffix"
     $backupRoot = "$installRoot.backup-$(Get-Date -Format 'yyyyMMdd-HHmmss')-$suffix"
     $stagingVendor = Join-Path $stagingRoot 'vendor'
+    $stagingScripts = Join-Path $stagingRoot 'scripts'
     New-Item -ItemType Directory -Path $stagingVendor -Force | Out-Null
+    New-Item -ItemType Directory -Path $stagingScripts -Force | Out-Null
 
     Copy-Item -LiteralPath $builtHost -Destination (Join-Path $stagingRoot 'JableDownload.NativeHost.exe')
+    Copy-Item -LiteralPath $extensionSource -Destination (Join-Path $stagingRoot 'extension') -Recurse
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'RegistrySafety.ps1') -Destination $stagingScripts
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'uninstall.ps1') -Destination $stagingScripts
     Copy-Item -LiteralPath $resolvedDownloader -Destination (Join-Path $stagingVendor 'N_m3u8DL-RE.exe')
     Copy-Item -LiteralPath $resolvedFfmpeg -Destination (Join-Path $stagingVendor 'ffmpeg.exe')
     Assert-FileHash (Join-Path $stagingVendor 'N_m3u8DL-RE.exe') $verifiedDownloaderHash | Out-Null
@@ -185,6 +194,8 @@ if ($PSCmdlet.ShouldProcess($installRoot, 'Install per-user Native Messaging Hos
     }
 
     Write-Output "Installed Native Host for $origin"
+    Write-Output "Chrome load-unpacked directory: $(Join-Path $installRoot 'extension')"
+    Write-Output "Uninstaller: $(Join-Path $installRoot 'scripts\uninstall.ps1')"
     if (Test-Path -LiteralPath $backupRoot) {
         Write-Output "Previous installation archived at: $backupRoot"
     }

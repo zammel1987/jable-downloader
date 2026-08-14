@@ -54,6 +54,7 @@ namespace JableDownload.NativeHost
                 Directory.CreateDirectory(temporaryDirectory);
                 AssertEqual(Path.GetFullPath(temporaryDirectory), PathPolicy.NormalizeDownloadRoot(temporaryDirectory));
                 AssertThrows<ValidationException>(delegate { PathPolicy.NormalizeDownloadRoot(Path.GetPathRoot(temporaryDirectory)); });
+                VerifyDefaultDownloadRoot(temporaryDirectory);
                 VerifyDownloadTaskLease(temporaryDirectory);
                 VerifyDownloadArguments(temporaryDirectory);
                 VerifyProgressRequest(temporaryDirectory);
@@ -364,6 +365,26 @@ namespace JableDownload.NativeHost
                     {
                         leases[index].Dispose();
                     }
+                }
+            }
+        }
+
+        private static void VerifyDefaultDownloadRoot(string directory)
+        {
+            string defaultRoot = Path.Combine(directory, "default-download");
+            try
+            {
+                string resolved = PathPolicy.ResolveDownloadRoot(
+                    RequestValidator.DefaultDownloadRootToken,
+                    defaultRoot);
+                AssertEqual(Path.GetFullPath(defaultRoot), resolved);
+                AssertEqual(true, Directory.Exists(defaultRoot));
+            }
+            finally
+            {
+                if (Directory.Exists(defaultRoot))
+                {
+                    Directory.Delete(defaultRoot, false);
                 }
             }
         }

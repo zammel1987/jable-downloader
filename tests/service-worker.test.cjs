@@ -114,7 +114,9 @@ function createHarness(options = {}) {
             storageCallbacks.push(callback);
             return;
           }
-          callback({ workDir: 'D:\\Downloads\\Jable' });
+          callback(Object.prototype.hasOwnProperty.call(options, 'storageItems')
+            ? options.storageItems
+            : { workDir: 'D:\\Downloads\\Jable' });
         },
       },
     },
@@ -201,6 +203,14 @@ test('fails closed when trusted-context storage policy cannot be applied', async
   });
   assert.equal(harness.storageReads, 0);
   assert.equal(harness.nativeConnections, 0);
+});
+
+test('uses the host default directory when a fresh extension has no saved settings', async () => {
+  const harness = createHarness({ storageItems: {} });
+
+  const accepted = await harness.send(41, 'document-default-directory');
+  assert.equal(accepted.ok, true);
+  assert.equal(harness.nativeRequests[0].downloadRoot, '@default');
 });
 
 test('forwards a completed native response to only the initiating tab without native details', async () => {

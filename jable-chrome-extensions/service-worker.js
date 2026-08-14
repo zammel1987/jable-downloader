@@ -298,12 +298,10 @@ async function handleDownloadRequest(message, sender) {
     }
 
     const settings = await storageGet(['workDir']);
-    if (!settings.workDir) {
-      releaseReservation();
-      return { ok: false, code: 'CONFIG_REQUIRED' };
-    }
-
-    const directory = Core.validateDownloadDirectory(settings.workDir);
+    const hasCustomDirectory = typeof settings.workDir === 'string' && settings.workDir.length > 0;
+    const directory = hasCustomDirectory
+      ? Core.validateDownloadDirectory(settings.workDir)
+      : { ok: true, value: undefined };
     if (!directory.ok) {
       releaseReservation();
       return { ok: false, code: 'INVALID_DIRECTORY' };

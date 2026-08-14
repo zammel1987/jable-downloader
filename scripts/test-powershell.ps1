@@ -265,4 +265,51 @@ finally {
     }
 }
 
+$onlineInstallerPath = Join-Path $projectRoot 'install.ps1'
+Assert-True (Test-Path -LiteralPath $onlineInstallerPath -PathType Leaf) 'the public online installer should exist'
+. $onlineInstallerPath
+
+Assert-True (Test-JableTrustedDownloadUri -Uri 'https://api.github.com/repos/zammel1987/jable-downloader/commits/main') 'the GitHub API should be trusted'
+Assert-True (Test-JableTrustedDownloadUri -Uri 'https://codeload.github.com/zammel1987/jable-downloader/zip/0123456789012345678901234567890123456789') 'the immutable source archive host should be trusted'
+Assert-True (Test-JableTrustedDownloadUri -Uri 'https://github.com/nilaoda/N_m3u8DL-RE/releases/download/v0.6.0-beta/archive.zip') 'GitHub release assets should be trusted'
+Assert-False (Test-JableTrustedDownloadUri -Uri 'http://github.com/example/archive.zip') 'plain HTTP downloads should be rejected'
+Assert-False (Test-JableTrustedDownloadUri -Uri 'https://github.com.evil.example/archive.zip') 'lookalike GitHub hosts should be rejected'
+
+$installerMetadata = Get-JableInstallerMetadata
+Assert-Equal 'pgbkhcpamgfoenkeofgnalckfedildgk' $installerMetadata.ExtensionId 'the installer extension ID should match the manifest key'
+Assert-Equal '3825fd42ee502f98a9378f6fdddb2f7822709f521806214f466db6935c950f1a' $installerMetadata.DownloaderArchiveSha256.ToLowerInvariant() 'the downloader archive should use the pinned release digest'
+Assert-Equal '089e4169e93b2b3f3acbfced3c0704d24276a225641bdda04d796d28b07a2a38' $installerMetadata.FfmpegArchiveSha256.ToLowerInvariant() 'FFmpeg should use the pinned retained-build digest'
+Assert-Equal $installerMetadata.ExtensionId (Get-JableChromeExtensionId -ManifestPath (Join-Path $projectRoot 'jable-chrome-extensions\manifest.json')) 'PowerShell should derive the same stable extension ID as Chrome'
+
+$onlineTestRoot = Join-Path ([System.IO.Path]::GetTempPath()) "jable-online-installer-test-$([Guid]::NewGuid().ToString('N'))"
+try {
+    New-Item -ItemType Directory -Path $onlineTestRoot | Out-Null
+    $hashProbe = Join-Path $onlineTestRoot 'hash-probe.bin'
+    [System.IO.File]::WriteAllText($hashProbe, 'verified payload')
+    $hashProbeSha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $hashProbe).Hash
+    Assert-JableFileHash -Path $hashProbe -ExpectedSha256 $hashProbeSha256
+    Assert-Throws { Assert-JableFileHash -Path $hashProbe -ExpectedSha256 ('0' * 64) } 'mismatched online payload hashes should be rejected'
+
+    $singleExecutable = Join-Path $onlineTestRoot 'N_m3u8DL-RE.exe'
+    [System.IO.File]::WriteAllText($singleExecutable, 'executable placeholder')
+    Assert-Equal $singleExecutable (Find-JableSingleFile -Root $onlineTestRoot -FileName 'N_m3u8DL-RE.exe') 'one exact extracted executable should be selected'
+    $duplicateDirectory = Join-Path $onlineTestRoot 'duplicate'
+    New-Item -ItemType Directory -Path $duplicateDirectory | Out-Null
+    [System.IO.File]::WriteAllText((Join-Path $duplicateDirectory 'N_m3u8DL-RE.exe'), 'duplicate')
+    Assert-Throws { Find-JableSingleFile -Root $onlineTestRoot -FileName 'N_m3u8DL-RE.exe' } 'ambiguous extracted executables should be rejected'
+}
+finally {
+    if (Test-Path -LiteralPath $onlineTestRoot -PathType Container) {
+        Remove-Item -LiteralPath $onlineTestRoot -Recurse
+    }
+}
+
+$onlineInstallerSource = Get-Content -LiteralPath $onlineInstallerPath -Raw -Encoding UTF8
+Assert-False ($onlineInstallerSource -match '(?i)Invoke-Expression|\biex\b') 'the online installer must not execute downloaded text'
+Assert-True ($onlineInstallerSource -match 'native-host\\scripts\\install\.ps1') 'the online installer should delegate to the transactional installer'
+
+$nativeInstallerSource = Get-Content -LiteralPath (Join-Path $projectRoot 'native-host\scripts\install.ps1') -Raw -Encoding UTF8
+Assert-True ($nativeInstallerSource -match 'jable-chrome-extensions') 'the managed installation should include the unpacked extension'
+Assert-True ($nativeInstallerSource -match 'uninstall\.ps1') 'the managed installation should include its uninstaller'
+
 Write-Output "PowerShell behavior tests passed: $script:assertionCount assertions."
