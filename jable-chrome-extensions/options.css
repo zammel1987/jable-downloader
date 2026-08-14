@@ -1,0 +1,103 @@
+:root {
+  color-scheme: dark;
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  background: #101416;
+  color: #f4f6f7;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+  background: radial-gradient(circle at top, #263136 0, #101416 55%);
+}
+
+.panel {
+  width: min(42rem, 100%);
+  padding: clamp(1.5rem, 4vw, 3rem);
+  border: 1px solid #39454a;
+  border-radius: 1rem;
+  background: rgba(24, 31, 34, 0.96);
+  box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.35);
+}
+
+.eyebrow {
+  margin: 0;
+  color: #f0a500;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+h1 {
+  margin: 0.35rem 0 0.75rem;
+  font-size: clamp(2rem, 5vw, 3rem);
+}
+
+.intro,
+.hint {
+  color: #b6c0c4;
+  line-height: 1.65;
+}
+
+form {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+
+label {
+  font-weight: 700;
+}
+
+input {
+  width: 100%;
+  border: 1px solid #536168;
+  border-radius: 0.5rem;
+  background: #0d1113;
+  color: #ffffff;
+  font: inherit;
+  padding: 0.9rem 1rem;
+}
+
+input:focus-visible,
+button:focus-visible {
+  outline: 2px solid #f0a500;
+  outline-offset: 2px;
+}
+
+button {
+  justify-self: start;
+  border: 0;
+  border-radius: 0.5rem;
+  background: #f0a500;
+  color: #181818;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 750;
+  padding: 0.8rem 1.4rem;
+}
+
+button:hover {
+  background: #ffc247;
+}
+
+.hint,
+.status {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.status[data-state="error"] {
+  color: #ff9c9c;
+}
+
+.status[data-state="success"] {
+  color: #8ee59b;
+}

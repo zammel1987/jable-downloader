@@ -1,0 +1,5 @@
+{
+  "allowedOrigin": "chrome-extension://<32-character-extension-id>/",
+  "downloaderSha256": "<64-character-sha256>",
+  "ffmpegSha256": "<64-character-sha256>"
+}

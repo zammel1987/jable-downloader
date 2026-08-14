@@ -1,0 +1,54 @@
+{
+  "manifest_version": 3,
+  "name": "Jable 视频下载助手",
+  "version": "1.0.0",
+  "description": "通过本地 Native Messaging 组件安全提交 Jable HLS 下载任务",
+  "author": "Halo and contributors",
+  "minimum_chrome_version": "111",
+  "icons": {
+    "16": "icon_128.png",
+    "48": "icon_128.png",
+    "128": "icon_128.png"
+  },
+  "permissions": [
+    "storage",
+    "nativeMessaging"
+  ],
+  "background": {
+    "service_worker": "service-worker.js"
+  },
+  "action": {
+    "default_title": "打开 Jable 下载设置"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://jable.tv/videos/*/"
+      ],
+      "js": [
+        "page-bridge.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://jable.tv/videos/*/"
+      ],
+      "js": [
+        "shared/core.js",
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "run_at": "document_idle",
+      "world": "ISOLATED"
+    }
+  ],
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "homepage_url": "https://github.com/lindaoling/jable-download"
+}

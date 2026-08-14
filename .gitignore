@@ -1,0 +1,8 @@
+*.log
+Logs/
+output/
+tmp/
+native-host/bin/
+native-host/vendor/*.exe
+native-host/vendor/*.dll
+native-host/native-host-config.json

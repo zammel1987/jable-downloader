@@ -1,0 +1,18 @@
+{
+  "name": "jable-download",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Manifest V3 extension and native messaging host for authorized HLS downloads",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test --test-isolation=none tests/*.test.cjs",
+    "check:js": "node scripts/check-js.cjs",
+    "check:powershell": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check-powershell.ps1",
+    "test:powershell": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-powershell.ps1",
+    "build:host": "powershell -NoProfile -ExecutionPolicy Bypass -File native-host/scripts/build.ps1",
+    "test:host": "powershell -NoProfile -ExecutionPolicy Bypass -File native-host/scripts/build.ps1 -RunSelfTest",
+    "check": "npm run check:js && npm run check:powershell && npm run test:powershell && npm test && npm run test:host"
+  }
+}

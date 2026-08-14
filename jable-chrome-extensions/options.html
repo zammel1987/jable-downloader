@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jable 下载设置</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main class="panel">
+    <p class="eyebrow">JABLE DOWNLOAD</p>
+    <h1>下载设置</h1>
+    <p class="intro">下载目录只保存在扩展的受信任存储中，不会暴露给网页。开始使用前还需安装本项目的 Native Messaging 组件。</p>
+
+    <form id="settings-form" novalidate>
+      <label for="workDir">下载目录</label>
+      <input id="workDir" name="workDir" type="text" autocomplete="off" spellcheck="false" placeholder="D:\Downloads\Jable" required>
+      <p class="hint">请选择已存在的本机磁盘子目录；不支持磁盘根目录、相对路径或网络共享。</p>
+      <button id="save-button" type="submit">保存设置</button>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </form>
+  </main>
+  <script src="shared/core.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

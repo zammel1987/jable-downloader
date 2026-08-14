@@ -1,0 +1,9 @@
+{
+  "name": "io.github.lindaoling.jable_download",
+  "description": "Jable Download Native Messaging Host",
+  "path": "C:\\Users\\<you>\\AppData\\Local\\Programs\\JableDownload\\JableDownload.NativeHost.exe",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://<32-character-extension-id>/"
+  ]
+}
