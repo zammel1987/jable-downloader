@@ -100,7 +100,7 @@ $temporaryExecutable = Join-Path $temporaryDirectory $legacyName
 try {
     New-Item -ItemType Directory -Path $temporaryDirectory | Out-Null
     [System.IO.File]::WriteAllText($temporaryExecutable, 'test legacy executable')
-    $temporaryHash = (Get-FileHash -LiteralPath $temporaryExecutable -Algorithm SHA256).Hash
+    $temporaryHash = Get-JableFileSha256 -Path $temporaryExecutable
     Assert-True (
         Test-LegacyExecutableOwnership `
             -ExecutablePath $temporaryExecutable `
