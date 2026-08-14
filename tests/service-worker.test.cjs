@@ -285,7 +285,7 @@ test('allows two sequential downloads to start and complete', async () => {
   ]);
 });
 
-test('forwards bounded progress without releasing the active download slot', async () => {
+test('forwards bounded progress without releasing the initiating tab slot', async () => {
   const harness = createHarness();
 
   const accepted = await harness.send(19, 'document-progress');
@@ -319,7 +319,7 @@ test('forwards bounded progress without releasing the active download slot', asy
     options: { documentId: 'document-progress' },
   }]);
   assert.doesNotMatch(JSON.stringify(harness.tabMessages), /SENSITIVE_/u);
-  assert.deepEqual(JSON.parse(JSON.stringify(await harness.send(20))), {
+  assert.deepEqual(JSON.parse(JSON.stringify(await harness.send(19, 'document-duplicate'))), {
     ok: false,
     code: 'BUSY',
   });
@@ -344,7 +344,7 @@ test('falls back to terminal-only download when an old host rejects progress opt
   assert.equal(harness.nativeConnections, 2);
 
   harness.disconnectNative(0);
-  assert.deepEqual(JSON.parse(JSON.stringify(await harness.send(22))), {
+  assert.deepEqual(JSON.parse(JSON.stringify(await harness.send(21, 'document-duplicate'))), {
     ok: false,
     code: 'BUSY',
   });
@@ -358,7 +358,7 @@ test('falls back to terminal-only download when an old host rejects progress opt
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(harness.tabMessages.at(-1).message.payload.state, 'completed');
 
-  const nextAccepted = await harness.send(22, 'document-after-fallback');
+  const nextAccepted = await harness.send(21, 'document-after-fallback');
   assert.equal(nextAccepted.ok, true);
 });
 
@@ -454,29 +454,51 @@ test('reports native host disconnects after acceptance instead of failing silent
   }]);
 });
 
-test('reserves the global download slot before asynchronous storage reads', async () => {
+test('reserves all ten global download slots before asynchronous storage reads', async () => {
   const harness = createHarness({ delayStorage: true });
 
-  const first = harness.send(1);
-  const second = harness.send(2);
+  const acceptedRequests = Array.from({ length: 10 }, (_value, index) => harness.send(index + 1));
+  const rejectedRequest = harness.send(11);
   await new Promise((resolve) => setImmediate(resolve));
 
-  assert.equal(harness.storageCallbacks.length, 1);
-  assert.deepEqual(JSON.parse(JSON.stringify(await second)), {
+  assert.equal(harness.storageCallbacks.length, 10);
+  assert.deepEqual(JSON.parse(JSON.stringify(await rejectedRequest)), {
     ok: false,
     code: 'BUSY',
   });
 
-  harness.storageCallbacks[0]({ workDir: 'D:\\Downloads\\Jable' });
-  const firstResponse = await first;
-  const requestId = harness.nativeRequests[0].requestId;
-  assert.deepEqual(JSON.parse(JSON.stringify(firstResponse)), {
-    ok: true,
-    code: 'ACCEPTED',
-    requestId,
+  for (const callback of harness.storageCallbacks) {
+    callback({ workDir: 'D:\\Downloads\\Jable' });
+  }
+  const responses = await Promise.all(acceptedRequests);
+  assert.equal(responses.every((response) => response.ok), true);
+  assert.equal(harness.nativeConnections, 10);
+  assert.equal(harness.nativeRequests.length, 10);
+});
+
+test('reuses a global download slot after one of ten tasks completes', async () => {
+  const harness = createHarness();
+
+  const responses = await Promise.all(
+    Array.from({ length: 10 }, (_value, index) => harness.send(index + 1)),
+  );
+  assert.equal(responses.every((response) => response.ok), true);
+  assert.deepEqual(JSON.parse(JSON.stringify(await harness.send(11))), {
+    ok: false,
+    code: 'BUSY',
   });
-  assert.equal(harness.nativeConnections, 1);
-  assert.equal(harness.nativeRequests.length, 1);
+
+  harness.emitNativeResponse({
+    protocolVersion: 1,
+    requestId: harness.nativeRequests[0].requestId,
+    kind: 'completed',
+    ok: true,
+  }, 0);
+  await new Promise((resolve) => setImmediate(resolve));
+
+  const replacement = await harness.send(11, 'document-replacement');
+  assert.equal(replacement.ok, true);
+  assert.equal(harness.nativeConnections, 11);
 });
 
 test('maps the native timeout code without forwarding raw native details', async () => {

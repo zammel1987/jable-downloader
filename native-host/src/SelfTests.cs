@@ -334,18 +334,37 @@ namespace JableDownload.NativeHost
 
         private static void VerifyDownloadTaskLease(string directory)
         {
-            using (DownloadTaskLease lease = DownloadTaskLease.AcquireAt(directory))
+            DownloadTaskLease[] leases = new DownloadTaskLease[DownloadTaskLease.MaximumConcurrentDownloads];
+            try
             {
+                for (int index = 0; index < leases.Length; index++)
+                {
+                    leases[index] = DownloadTaskLease.AcquireAt(directory);
+                }
+                AssertEqual(DownloadTaskLease.MaximumConcurrentDownloads, leases.Length);
                 AssertThrows<ValidationException>(delegate
                 {
                     using (DownloadTaskLease duplicate = DownloadTaskLease.AcquireAt(directory))
                     {
                     }
                 });
+
+                leases[0].Dispose();
+                leases[0] = null;
+                using (DownloadTaskLease reacquired = DownloadTaskLease.AcquireAt(directory))
+                {
+                    AssertEqual(true, reacquired != null);
+                }
             }
-            using (DownloadTaskLease reacquired = DownloadTaskLease.AcquireAt(directory))
+            finally
             {
-                AssertEqual(true, reacquired != null);
+                for (int index = 0; index < leases.Length; index++)
+                {
+                    if (leases[index] != null)
+                    {
+                        leases[index].Dispose();
+                    }
+                }
             }
         }
 

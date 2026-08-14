@@ -9,6 +9,7 @@
 - 扩展端已完成 MV3 迁移，最低 Chrome 111。
 - Native Host 可在 Windows x64 上从源码构建并通过自检。
 - 点击下载后会显示准备、下载百分比、合并以及最终结果；旧版 Host 会自动降级为无进度下载。
+- 最多可从 10 个不同标签页同时下载；每个视频仍使用 4 个分片线程。
 - 仓库不提供或自动下载现代 `N_m3u8DL-RE` / FFmpeg 二进制；未安装 Host 前，扩展只会显示“原生组件未安装”。
 - 旧 `init.bat` / `unreg.bat` 已禁用，旧 URL 协议不再被扩展调用。
 
@@ -104,7 +105,7 @@ HKCU\Software\Google\Chrome\NativeMessagingHosts\io.github.lindaoling.jable_down
 3. 打开 `https://jable.tv/videos/.../` 页面并开始播放。
 4. 点击标题旁的“下载”。
 
-找不到媒体 URL 时，按钮会提示先播放后重试。整个扩展同一时间全局只允许一个活动任务。
+找不到媒体 URL 时，按钮会提示先播放后重试。扩展最多同时处理 10 个活动任务，同一标签页只能有一个；第 11 个任务会提示稍后重试。每个任务仍使用 4 个下载线程，因此满载时最多约有 40 个分片连接，请根据网络和磁盘性能控制实际打开的标签页数量。
 下载百分比来自固定版本下载器的受约束进度输出；多轨任务按已识别的媒体轨道汇总，并在本地混流完成前最多显示 99%。
 
 ## 卸载与旧协议清理
@@ -132,7 +133,7 @@ HKCU\Software\Google\Chrome\NativeMessagingHosts\io.github.lindaoling.jable_down
 - `native-host/src/`：Native Messaging Host 源码。
 - `native-host/scripts/`：构建及可预览的安装、卸载、旧协议清理脚本。
 - `tests/`：Node 内置测试运行器覆盖的扩展与安全回归测试。
-- `docs/decisions/`：架构决策记录。
+- `docs/decisions/` 与 `docs/specs/`：架构决策和功能规格记录。
 - `.github/workflows/quality.yml`：Windows / Node.js 24 自动质量门槛。
 
 第三方许可和分发注意事项见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

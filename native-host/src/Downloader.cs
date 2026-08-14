@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Threading;
 
@@ -8,6 +9,8 @@ namespace JableDownload.NativeHost
 {
     internal sealed class DownloadTaskLease : IDisposable
     {
+        internal const int MaximumConcurrentDownloads = 10;
+
         private readonly FileStream lockStream;
         private readonly string lockPath;
 
@@ -33,22 +36,29 @@ namespace JableDownload.NativeHost
             }
 
             Directory.CreateDirectory(stateDirectory);
-            string lockPath = Path.Combine(Path.GetFullPath(stateDirectory), "download.lock");
-            try
+            string normalizedDirectory = Path.GetFullPath(stateDirectory);
+            for (int slot = 1; slot <= MaximumConcurrentDownloads; slot++)
             {
-                FileStream stream = new FileStream(
-                    lockPath,
-                    FileMode.OpenOrCreate,
-                    FileAccess.ReadWrite,
-                    FileShare.None,
-                    1,
-                    FileOptions.None);
-                return new DownloadTaskLease(stream, lockPath);
+                string lockPath = Path.Combine(
+                    normalizedDirectory,
+                    "download-" + slot.ToString(CultureInfo.InvariantCulture) + ".lock");
+                try
+                {
+                    FileStream stream = new FileStream(
+                        lockPath,
+                        FileMode.OpenOrCreate,
+                        FileAccess.ReadWrite,
+                        FileShare.None,
+                        1,
+                        FileOptions.None);
+                    return new DownloadTaskLease(stream, lockPath);
+                }
+                catch (IOException)
+                {
+                }
             }
-            catch (IOException)
-            {
-                throw new ValidationException("BUSY", "Another Jable download task is already active.");
-            }
+
+            throw new ValidationException("BUSY", "The maximum number of Jable download tasks is active.");
         }
 
         public void Dispose()

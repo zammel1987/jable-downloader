@@ -252,7 +252,7 @@
       DOWNLOAD_FAILED: '下载失败，请检查网络或媒体有效性后重试',
       DOWNLOAD_REJECTED: '下载请求被安全策略拒绝',
       DOWNLOAD_TIMEOUT: '下载超时，请稍后重试',
-      BUSY: '当前页面已有下载请求正在处理',
+      BUSY: '下载任务已达 10 个上限，或当前页面已有任务正在处理',
     };
     return messages[code] || '下载请求失败，请稍后重试';
   }

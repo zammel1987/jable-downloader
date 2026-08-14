@@ -5,7 +5,7 @@ importScripts('shared/core.js');
 const Core = globalThis.JableDownloadCore;
 const HOST_NAME = 'io.github.lindaoling.jable_download';
 const HOST_RESPONSE_TIMEOUT_MS = 30000;
-const MAX_ACTIVE_DOWNLOADS = 1;
+const MAX_ACTIVE_DOWNLOADS = 10;
 const activeTabs = new Map();
 const activePorts = new Map();
 
